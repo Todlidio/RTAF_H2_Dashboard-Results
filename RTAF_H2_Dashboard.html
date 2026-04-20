@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTAF Green Hydrogen Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ════════════════════════════════════════════════
+   RTAF GREEN HYDROGEN ANALYZER — Light Sky Theme
+   สีขาว-ฟ้าอ่อน อ่านง่าย ทุกสภาวะแสง
+   ════════════════════════════════════════════════ */
+:root {
+  /* Background layers */
+  --bg:        #f0f6ff;
+  --bg2:       #ffffff;
+  --bg3:       #e4eeff;
+  --bg-panel:  #f8fbff;
+
+  /* Borders */
+  --border:    rgba(30,100,200,0.12);
+  --border2:   rgba(30,100,200,0.22);
+
+  /* Primary accent — Royal Blue (RTAF) */
+  --blue:      #1554c0;
+  --blue2:     #2269e0;
+  --blue-lt:   #deeaff;
+
+  /* Semantic colours — vivid but legible on white */
+  --gold:      #b07800;
+  --gold-bg:   #fff8e1;
+  --cyan:      #0077b6;
+  --cyan-bg:   #e0f4ff;
+  --green:     #1a7f44;
+  --green-bg:  #e6f7ee;
+  --red:       #c0392b;
+  --red-bg:    #fff0ee;
+  --orange:    #b84f00;
+  --orange-bg: #fff4ec;
+  --purple:    #6d28c0;
+  --purple-bg: #f3eeff;
+
+  /* Text */
+  --text:      #0d1a2e;
+  --text2:     #3b5070;
+  --text3:     #7a96b8;
+
+  /* Fonts */
+  --mono:      'JetBrains Mono', monospace;
+  --thai:      'Sarabun', sans-serif;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 4px rgba(20,80,180,.08);
+  --shadow:    0 4px 16px rgba(20,80,180,.10);
+  --shadow-md: 0 8px 28px rgba(20,80,180,.13);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--thai);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* subtle grid on background */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(21,84,192,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21,84,192,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none;
+}
+
+/* ── HEADER ── */
+.header {
+  position:sticky; top:0; z-index:100;
+  background: rgba(255,255,255,.96);
+  backdrop-filter: blur(20px);
+  border-bottom: 2px solid var(--blue-lt);
+  box-shadow: var(--shadow);
+  padding: 12px 32px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.logo-area { display:flex; align-items:center; gap:14px; }
+.logo-hex {
+  width:44px; height:44px;
+  background: linear-gradient(135deg, var(--blue2), var(--blue));
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px;
+  box-shadow: 0 4px 14px rgba(21,84,192,.30);
+}
+.logo-text .t1 { font-size:15px; font-weight:800; color:var(--blue); letter-spacing:.4px; }
+.logo-text .t2 { font-size:10px; color:var(--text3); font-family:var(--mono); }
+.header-right { display:flex; align-items:center; gap:16px; }
+.live-badge {
+  display:flex; align-items:center; gap:6px;
+  background: var(--green-bg);
+  border: 1.5px solid rgba(26,127,68,.35);
+  padding: 5px 14px; border-radius:20px;
+  font-size:11px; font-family:var(--mono); color:var(--green); font-weight:600;
+}
+.pulse { width:7px; height:7px; background:var(--green); border-radius:50%; animation:pulse 1.4s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+.clock { font-family:var(--mono); font-size:14px; color:var(--blue); letter-spacing:2px; font-weight:700; }
+
+/* ── LAYOUT ── */
+.main { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:24px 24px 32px; }
+
+/* ── SECTION TITLE ── */
+.sec-title {
+  font-size:11px; font-family:var(--mono); color:var(--blue);
+  letter-spacing:2.5px; text-transform:uppercase; font-weight:700;
+  display:flex; align-items:center; gap:12px; margin-bottom:16px;
+}
+.sec-title::after { content:''; flex:1; height:1.5px; background:var(--blue-lt); }
+
+/* ── KPI STRIP ── */
+.kpi-grid {
+  display:grid; grid-template-columns:repeat(5,1fr);
+  gap:12px; margin-bottom:24px;
+}
+.kpi-card {
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius: 16px; padding:18px 20px;
+  position:relative; overflow:hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .2s, transform .2s, border-color .2s;
+  cursor:default;
+}
+.kpi-card:hover { box-shadow:var(--shadow-md); transform:translateY(-3px); border-color:var(--border2); }
+.kpi-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:4px; border-radius:16px 16px 0 0;
+}
+.kpi-card.gold   { background:var(--gold-bg); }
+.kpi-card.cyan   { background:var(--cyan-bg); }
+.kpi-card.green  { background:var(--green-bg); }
+.kpi-card.red    { background:var(--red-bg); }
+.kpi-card.purple { background:var(--purple-bg); }
+.kpi-card.gold::before   { background:linear-gradient(90deg, var(--gold), transparent); }
+.kpi-card.cyan::before   { background:linear-gradient(90deg, var(--cyan), transparent); }
+.kpi-card.green::before  { background:linear-gradient(90deg, var(--green), transparent); }
+.kpi-card.red::before    { background:linear-gradient(90deg, var(--red), transparent); }
+.kpi-card.purple::before { background:linear-gradient(90deg, var(--purple), transparent); }
+
+.kpi-label { font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:600; }
+.kpi-value { font-family:var(--mono); font-size:28px; font-weight:800; line-height:1; }
+.kpi-unit  { font-size:11px; color:var(--text3); margin-top:5px; }
+.kpi-delta { font-size:10px; margin-top:6px; font-family:var(--mono); font-weight:600; }
+.kpi-delta.up   { color:var(--red); }
+.kpi-delta.down { color:var(--green); }
+
+/* ── TWO-COL ── */
+.two-col { display:grid; grid-template-columns:350px 1fr; gap:20px; margin-bottom:24px; }
+
+/* ── INPUT PANEL ── */
+.input-panel {
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius:18px; padding:22px;
+  box-shadow: var(--shadow-sm);
+}
+.input-group { margin-bottom:16px; }
+.input-label {
+  font-size:11px; color:var(--text2); font-weight:700;
+  letter-spacing:.4px; margin-bottom:6px; display:block;
+}
+.input-row { display:flex; align-items:center; gap:10px; }
+.slider-wrap { flex:1; }
+input[type=range] {
+  width:100%; height:5px; appearance:none;
+  background: linear-gradient(90deg, var(--blue2) var(--pct,50%), #d0ddf5 var(--pct,50%));
+  border-radius:5px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:16px; height:16px;
+  background: var(--blue); border-radius:50%; border:2px solid #fff;
+  box-shadow: 0 2px 8px rgba(21,84,192,.35);
+  transition: transform .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.25); }
+.val-box {
+  font-family:var(--mono); font-size:12px; font-weight:700;
+  color:var(--blue); min-width:68px; text-align:right;
+}
+.calc-btn {
+  width:100%; padding:13px;
+  background: linear-gradient(135deg, var(--blue2), var(--blue));
+  border: none;
+  border-radius:12px; color:#fff;
+  font-family:var(--thai); font-size:14px; font-weight:700;
+  cursor:pointer; letter-spacing:.5px;
+  transition: all .2s;
+  box-shadow: 0 4px 18px rgba(21,84,192,.28);
+  margin-top:8px;
+}
+.calc-btn:hover {
+  background: linear-gradient(135deg, #1e6eef, var(--blue2));
+  box-shadow: 0 8px 28px rgba(21,84,192,.38);
+  transform: translateY(-2px);
+}
+.calc-btn:active { transform:translateY(0); box-shadow:0 2px 8px rgba(21,84,192,.2); }
+
+/* aircraft mini table */
+.ac-table { width:100%; border-collapse:collapse; margin-bottom:16px; }
+.ac-table th {
+  font-size:9px; color:var(--blue); text-align:left;
+  padding:6px 8px; letter-spacing:1.2px; text-transform:uppercase;
+  background:var(--blue-lt); border-radius:6px;
+}
+.ac-table td { font-size:11px; padding:5px 8px; font-family:var(--mono); color:var(--text); }
+.ac-table tr:hover td { background:var(--bg3); border-radius:6px; }
+.ac-table input[type=number] {
+  background: #f0f5ff;
+  border: 1.5px solid #c0d4f5;
+  border-radius:7px; padding:4px 8px;
+  color:var(--text); font-family:var(--mono); font-size:11px; font-weight:700;
+  width:56px; text-align:center; outline:none;
+  transition: border-color .15s;
+}
+.ac-table input[type=number]:focus { border-color:var(--blue2); box-shadow:0 0 0 3px rgba(21,84,192,.12); }
+
+/* ── CHART PANEL ── */
+.chart-panel {
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius:18px; padding:22px;
+  display:flex; flex-direction:column; gap:0;
+  box-shadow: var(--shadow-sm);
+}
+.chart-tabs {
+  display:flex; gap:4px; margin-bottom:20px;
+  background:var(--bg3); border-radius:10px; padding:4px;
+}
+.tab-btn {
+  padding:8px 16px; background:none; border:none;
+  color:var(--text2); font-family:var(--thai); font-size:12px; font-weight:600;
+  cursor:pointer; border-radius:8px;
+  transition:all .18s;
+}
+.tab-btn.active { background:var(--bg2); color:var(--blue); box-shadow:var(--shadow-sm); font-weight:800; }
+.tab-btn:hover:not(.active) { background:rgba(255,255,255,.6); color:var(--blue2); }
+.chart-area { position:relative; flex:1; height:300px; }
+
+/* ── RESULT CARDS ── */
+.result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+.result-card {
+  background:var(--bg2); border:1.5px solid var(--border); border-radius:16px; padding:20px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .2s, border-color .2s, transform .2s;
+}
+.result-card:hover { box-shadow:var(--shadow-md); border-color:rgba(21,84,192,.25); transform:translateY(-2px); }
+.rc-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.rc-icon { font-size:24px; }
+.rc-title { font-size:12px; font-weight:800; }
+.rc-sub { font-size:10px; color:var(--text3); margin-top:2px; }
+.rc-rows { display:flex; flex-direction:column; gap:9px; }
+.rc-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:5px 8px; border-radius:8px; background:var(--bg-panel);
+}
+.rc-key { font-size:11px; color:var(--text2); font-weight:500; }
+.rc-val { font-family:var(--mono); font-size:12px; font-weight:700; }
+
+/* ── CO2 BAR ── */
+.co2-compare {
+  background:var(--bg2); border:1.5px solid var(--border); border-radius:16px;
+  padding:22px; margin-bottom:24px; box-shadow:var(--shadow-sm);
+}
+.co2-bars { display:flex; flex-direction:column; gap:12px; }
+.co2-row { display:flex; align-items:center; gap:14px; }
+.co2-label { font-size:11px; width:195px; flex-shrink:0; color:var(--text2); font-weight:600; }
+.co2-bar-wrap {
+  flex:1; background:var(--bg3); border-radius:20px; height:24px;
+  overflow:hidden; position:relative; border:1px solid var(--border);
+}
+.co2-bar-fill {
+  height:100%; border-radius:20px;
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+  display:flex; align-items:center; padding-left:12px;
+}
+.co2-bar-text { font-family:var(--mono); font-size:10px; font-weight:700; white-space:nowrap; }
+.co2-val { font-family:var(--mono); font-size:12px; width:80px; text-align:right; font-weight:700; }
+
+/* ── EXPORT ── */
+.export-row { display:flex; gap:10px; justify-content:flex-end; margin-top:10px; }
+.exp-btn {
+  padding:9px 20px; border-radius:10px; font-family:var(--thai); font-size:12px; font-weight:700;
+  cursor:pointer; border:1.5px solid; transition:all .18s;
+}
+.exp-btn.csv {
+  background:var(--green-bg); border-color:rgba(26,127,68,.4); color:var(--green);
+}
+.exp-btn.csv:hover { background:#d2f0e0; box-shadow:0 3px 12px rgba(26,127,68,.15); }
+.exp-btn.pdf {
+  background:var(--blue-lt); border-color:rgba(21,84,192,.35); color:var(--blue);
+}
+.exp-btn.pdf:hover { background:#c8daff; box-shadow:0 3px 12px rgba(21,84,192,.15); }
+
+/* ── SENSITIVITY TABLE ── */
+.sens-wrap {
+  background:var(--bg2); border:1.5px solid var(--border); border-radius:16px;
+  padding:22px; margin-bottom:24px; box-shadow:var(--shadow-sm);
+}
+.sens-table { width:100%; border-collapse:collapse; }
+.sens-table th {
+  font-size:10px; color:var(--blue); text-align:left; padding:9px 12px;
+  letter-spacing:1px; text-transform:uppercase; font-weight:800;
+  background:var(--blue-lt); border-bottom:2px solid var(--border2);
+}
+.sens-table th:first-child { border-radius:8px 0 0 0; }
+.sens-table th:last-child  { border-radius:0 8px 0 0; }
+.sens-table td { font-size:12px; padding:9px 12px; border-bottom:1px solid var(--border); font-family:var(--mono); }
+.sens-table tr:last-child td { border-bottom:none; }
+.sens-table tr:hover td { background:var(--bg3); }
+
+/* ── FOOTER ── */
+.footer {
+  text-align:center; padding:20px;
+  border-top:1.5px solid var(--blue-lt);
+  font-size:11px; color:var(--text3); margin-top:12px;
+}
+
+/* ── TOAST ── */
+#toast {
+  position:fixed; bottom:24px; right:24px; z-index:9999;
+  background:var(--green-bg); border:1.5px solid rgba(26,127,68,.5);
+  border-radius:12px; padding:12px 20px;
+  font-size:13px; color:var(--green); font-weight:700;
+  box-shadow:var(--shadow-md);
+  opacity:0; transform:translateY(10px);
+  transition:all .3s; pointer-events:none;
+}
+
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .two-col{grid-template-columns:1fr;}
+  .result-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo-area">
+    <div class="logo-hex">⚡</div>
+    <div class="logo-text">
+      <div class="t1">RTAF GREEN HYDROGEN ANALYZER</div>
+      <div class="t2">ระบบวิเคราะห์การพึ่งพาเชื้อเพลิง Jet-A1 และศักยภาพ Green Hydrogen</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="pulse"></div>LIVE CALC</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<main class="main">
+
+<!-- KPI STRIP -->
+<div class="sec-title">📊 ผลลัพธ์สำคัญ — Scenario B (Base Case)</div>
+<div class="kpi-grid">
+  <div class="kpi-card gold">
+    <div class="kpi-label">⛽ เชื้อเพลิง Jet-A1</div>
+    <div class="kpi-value" id="kpi-fuel" style="color:var(--gold)">87.3</div>
+    <div class="kpi-unit">ล้านลิตร / ปี</div>
+    <div class="kpi-delta up" id="kpi-fuel-d">▲ เปรียบเทียบ Scenario A</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">💰 ค่าใช้จ่ายเชื้อเพลิง</div>
+    <div class="kpi-value" id="kpi-cost" style="color:var(--red)">2.14</div>
+    <div class="kpi-unit">พันล้านบาท / ปี</div>
+    <div class="kpi-delta up" id="kpi-cost-d">▲ 3% escalation/yr</div>
+  </div>
+  <div class="kpi-card purple">
+    <div class="kpi-label">🌫 CO₂ ที่ปล่อย</div>
+    <div class="kpi-value" id="kpi-co2" style="color:var(--purple)">220.8</div>
+    <div class="kpi-unit">กิโลตัน CO₂ / ปี</div>
+    <div class="kpi-delta up" id="kpi-co2-d">≈ รถยนต์ 48,000 คัน</div>
+  </div>
+  <div class="kpi-card cyan">
+    <div class="kpi-label">🔬 LCOH Green H₂</div>
+    <div class="kpi-value" id="kpi-lcoh" style="color:var(--cyan)">156.2</div>
+    <div class="kpi-unit">บาท / กิโลกรัม H₂</div>
+    <div class="kpi-delta down" id="kpi-lcoh-d">▼ ต่ำกว่าราคาตลาด (180–250 บาท)</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">🌱 CO₂ ลดได้ (Sub-3)</div>
+    <div class="kpi-value" id="kpi-saved" style="color:var(--green)">78.2</div>
+    <div class="kpi-unit">กิโลตัน CO₂ / ปี</div>
+    <div class="kpi-delta down" id="kpi-saved-d">▼ 35.4% vs BAU 2045</div>
+  </div>
+</div>
+
+<!-- TWO-COL: INPUT + CHART -->
+<div class="two-col">
+
+  <!-- INPUT PANEL -->
+  <div class="input-panel">
+    <div class="sec-title" style="margin-bottom:14px">⚙ ปรับพารามิเตอร์</div>
+
+    <!-- Aircraft counts -->
+    <div style="font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;font-weight:700;margin-bottom:8px;">🛩 อากาศยาน Jet A-1 (RTAF 2569 — 183 ลำ, 16 แบบ)</div>
+    <table class="ac-table">
+      <tr><th>แบบอากาศยาน</th><th>ลำ</th><th>FR(L/hr)</th></tr>
+      <tr style="background:rgba(21,84,192,.05)"><td colspan="3" style="font-size:9px;color:var(--blue);font-weight:700;padding:4px 8px;">✈ ขับไล่ / โจมตี (~97 ลำ)</td></tr>
+      <tr><td>F-16A/B/AM/BM Fighting Falcon</td><td><input type="number" id="n0"  value="47" min="0" max="60"></td><td style="color:var(--text3)">3,028</td></tr>
+      <tr><td>JAS-39C/D Gripen</td>             <td><input type="number" id="n1"  value="11" min="0" max="20"></td><td style="color:var(--text3)">2,700</td></tr>
+      <tr><td>F-5TH/F Super Tigris</td>         <td><input type="number" id="n2"  value="14" min="0" max="20"></td><td style="color:var(--text3)">1,800</td></tr>
+      <tr><td>T-50TH Golden Eagle</td>          <td><input type="number" id="n3"  value="14" min="0" max="20"></td><td style="color:var(--text3)">2,100</td></tr>
+      <tr><td>Alpha Jet A</td>                  <td><input type="number" id="n4"  value="16" min="0" max="20"></td><td style="color:var(--text3)">1,100</td></tr>
+      <tr><td>AT-6TH Wolverine</td>             <td><input type="number" id="n5"  value="7"  min="0" max="12"></td><td style="color:var(--text3)">260</td></tr>
+      <tr style="background:rgba(21,84,192,.05)"><td colspan="3" style="font-size:9px;color:var(--blue);font-weight:700;padding:4px 8px;">🚛 ลำเลียง / สนับสนุน (~75 ลำ)</td></tr>
+      <tr><td>C-130H/H-30 Hercules</td>         <td><input type="number" id="n6"  value="12" min="0" max="15"></td><td style="color:var(--text3)">5,380</td></tr>
+      <tr><td>Saab 340 AEW&amp;C / ELINT</td>   <td><input type="number" id="n7"  value="4"  min="0" max="8"></td><td style="color:var(--text3)">1,250</td></tr>
+      <tr><td>ATR 72-500/600</td>               <td><input type="number" id="n8"  value="6"  min="0" max="10"></td><td style="color:var(--text3)">850</td></tr>
+      <tr><td>Basler BT-67</td>                 <td><input type="number" id="n9"  value="8"  min="0" max="10"></td><td style="color:var(--text3)">380</td></tr>
+      <tr><td>AU-23A Peacemaker</td>            <td><input type="number" id="n10" value="14" min="0" max="20"></td><td style="color:var(--text3)">95</td></tr>
+      <tr><td>DA42 MPP (ISR)</td>               <td><input type="number" id="n11" value="2"  min="0" max="6"></td><td style="color:var(--text3)">40</td></tr>
+      <tr style="background:rgba(21,84,192,.05)"><td colspan="3" style="font-size:9px;color:var(--blue);font-weight:700;padding:4px 8px;">🚁 เฮลิคอปเตอร์ (~35 ลำ)</td></tr>
+      <tr><td>EC725/H225M Caracal</td>          <td><input type="number" id="n12" value="12" min="0" max="15"></td><td style="color:var(--text3)">620</td></tr>
+      <tr><td>Bell 412EP</td>                   <td><input type="number" id="n13" value="6"  min="0" max="10"></td><td style="color:var(--text3)">350</td></tr>
+      <tr><td>Sikorsky S-92A</td>               <td><input type="number" id="n14" value="5"  min="0" max="8"></td><td style="color:var(--text3)">580</td></tr>
+      <tr><td>Sikorsky S-70i</td>               <td><input type="number" id="n15" value="5"  min="0" max="8"></td><td style="color:var(--text3)">490</td></tr>
+    </table>
+
+    <!-- Sliders -->
+    <div class="input-group">
+      <label class="input-label">💧 ราคา Jet-A1 (THB/L)</label>
+      <div class="input-row">
+        <div class="slider-wrap">
+          <input type="range" id="sl-price" min="15" max="50" value="24.5" step="0.5" oninput="updateSlider(this,'vl-price')">
+        </div>
+        <span class="val-box" id="vl-price">24.5 THB</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">📅 ชั่วโมงบิน Combat (hr/ลำ/ปี)</label>
+      <div class="input-row">
+        <div class="slider-wrap">
+          <input type="range" id="sl-hrs" min="100" max="250" value="175" step="5" oninput="updateSlider(this,'vl-hrs')">
+        </div>
+        <span class="val-box" id="vl-hrs">175 hr</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">🌞 Solar CF (%)</label>
+      <div class="input-row">
+        <div class="slider-wrap">
+          <input type="range" id="sl-cf" min="14" max="24" value="18.5" step="0.5" oninput="updateSlider(this,'vl-cf')">
+        </div>
+        <span class="val-box" id="vl-cf">18.5%</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">📉 Discount Rate (%)</label>
+      <div class="input-row">
+        <div class="slider-wrap">
+          <input type="range" id="sl-dr" min="4" max="12" value="7" step="0.5" oninput="updateSlider(this,'vl-dr')">
+        </div>
+        <span class="val-box" id="vl-dr">7.0%</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">🔋 PEMFC Efficiency (%)</label>
+      <div class="input-row">
+        <div class="slider-wrap">
+          <input type="range" id="sl-fc" min="45" max="70" value="55" step="1" oninput="updateSlider(this,'vl-fc')">
+        </div>
+        <span class="val-box" id="vl-fc">55%</span>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">⚡ คำนวณและอัปเดตผล</button>
+    <div class="export-row" style="margin-top:12px">
+      <button class="exp-btn csv" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="exp-btn pdf" onclick="window.print()">🖨 Print / PDF</button>
+    </div>
+  </div>
+
+  <!-- CHART PANEL -->
+  <div class="chart-panel">
+    <div class="chart-tabs">
+      <button class="tab-btn active" onclick="showTab(0,this)">📊 การใช้เชื้อเพลิง</button>
+      <button class="tab-btn" onclick="showTab(1,this)">🌫 CO₂ Emission</button>
+      <button class="tab-btn" onclick="showTab(2,this)">💰 ต้นทุน 20 ปี</button>
+      <button class="tab-btn" onclick="showTab(3,this)">🌿 Net Zero Path</button>
+    </div>
+    <div class="chart-area">
+      <canvas id="chart0"></canvas>
+      <canvas id="chart1" style="display:none"></canvas>
+      <canvas id="chart2" style="display:none"></canvas>
+      <canvas id="chart3" style="display:none"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT CARDS -->
+<div class="sec-title">🔬 ผลการประเมิน Green H₂ — ทั้ง 3 Sub-scenarios</div>
+<div class="result-grid">
+  <div class="result-card">
+    <div class="rc-header">
+      <div class="rc-icon">🚁</div>
+      <div><div class="rc-title" style="color:var(--cyan)">Sub-1: ISR เท่านั้น (DA42 MPP)</div>
+      <div class="rc-sub">ต้นทุนต่ำสุด — นำร่องได้ทันที</div></div>
+    </div>
+    <div class="rc-rows">
+      <div class="rc-row"><span class="rc-key">H₂ ที่ต้องการ</span><span class="rc-val" id="r1-h2" style="color:var(--cyan)">16,824 kg/ปี</span></div>
+      <div class="rc-row"><span class="rc-key">Solar PV</span><span class="rc-val" id="r1-sol">0.5 MWp</span></div>
+      <div class="rc-row"><span class="rc-key">CAPEX รวม</span><span class="rc-val" id="r1-capex">22 M THB</span></div>
+      <div class="rc-row"><span class="rc-key">LCOH</span><span class="rc-val" id="r1-lcoh" style="color:var(--gold)">156.2 THB/kg</span></div>
+      <div class="rc-row"><span class="rc-key">CO₂ ลดได้</span><span class="rc-val" id="r1-co2" style="color:var(--green)">0.08 kt/ปี</span></div>
+    </div>
+  </div>
+  <div class="result-card">
+    <div class="rc-header">
+      <div class="rc-icon">🚁</div>
+      <div><div class="rc-title" style="color:var(--orange)">Sub-2: Support + Heli ทั้งหมด (ไม่รวม C-130+AT-6)</div>
+      <div class="rc-sub">ขยายผลขั้นกลาง — CO₂ ลดมีนัย</div></div>
+    </div>
+    <div class="rc-rows">
+      <div class="rc-row"><span class="rc-key">H₂ ที่ต้องการ</span><span class="rc-val" id="r2-h2" style="color:var(--orange)">3,116,586 kg/ปี</span></div>
+      <div class="rc-row"><span class="rc-key">Solar PV</span><span class="rc-val" id="r2-sol">94.3 MWp</span></div>
+      <div class="rc-row"><span class="rc-key">CAPEX รวม</span><span class="rc-val" id="r2-capex">4,078 M THB</span></div>
+      <div class="rc-row"><span class="rc-key">LCOH</span><span class="rc-val" id="r2-lcoh" style="color:var(--gold)">156.2 THB/kg</span></div>
+      <div class="rc-row"><span class="rc-key">CO₂ ลดได้</span><span class="rc-val" id="r2-co2" style="color:var(--green)">15.00 kt/ปี</span></div>
+    </div>
+  </div>
+  <div class="result-card" style="border-color:rgba(0,230,118,.2)">
+    <div class="rc-header">
+      <div class="rc-icon">✈</div>
+      <div><div class="rc-title" style="color:var(--green)">Sub-3: ทุก Non-Combat (รวม C-130H + AT-6TH)</div>
+      <div class="rc-sub">เป้าหมายระยะยาว — CO₂ ลดสูงสุด</div></div>
+    </div>
+    <div class="rc-rows">
+      <div class="rc-row"><span class="rc-key">H₂ ที่ต้องการ</span><span class="rc-val" id="r3-h2" style="color:var(--green)">16,254,111 kg/ปี</span></div>
+      <div class="rc-row"><span class="rc-key">Solar PV</span><span class="rc-val" id="r3-sol">491.6 MWp</span></div>
+      <div class="rc-row"><span class="rc-key">CAPEX รวม</span><span class="rc-val" id="r3-capex">21,268 M THB</span></div>
+      <div class="rc-row"><span class="rc-key">LCOH</span><span class="rc-val" id="r3-lcoh" style="color:var(--gold)">156.2 THB/kg</span></div>
+      <div class="rc-row"><span class="rc-key">CO₂ ลดได้</span><span class="rc-val" id="r3-co2" style="color:var(--green)">78.22 kt/ปี</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CO2 COMPARE BAR -->
+<div class="co2-compare">
+  <div class="sec-title" style="margin-bottom:16px">🌫 เปรียบเทียบ CO₂ — 3 Scenarios และ Sub-scenarios</div>
+  <div class="co2-bars" id="co2bars"></div>
+</div>
+
+<!-- SENSITIVITY TABLE -->
+<div class="sens-wrap">
+  <div class="sec-title" style="margin-bottom:16px">📐 Sensitivity Analysis — LCOH (THB/kg)</div>
+  <table class="sens-table">
+    <tr>
+      <th>พารามิเตอร์</th>
+      <th>ค่าต่ำ</th>
+      <th>ฐาน</th>
+      <th>ค่าสูง</th>
+      <th>ช่วงผลกระทบ</th>
+    </tr>
+    <tbody id="sens-body"></tbody>
+  </table>
+</div>
+
+<div class="footer">
+  ร.อ.ทศพล สุขสวาสดิ์ | ครู ผวสพ.กกศ.รร.จอ.ยศ.ทอ. | กองทัพอากาศไทย | พ.ศ. ๒๕๖๙<br>
+  <span style="color:var(--text3)">ข้อมูลอ้างอิง: WDMMA 2024, IRENA 2023, NASA POWER, กรมธุรกิจพลังงาน 2567, IPCC 2006</span>
+</div>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════
+const FLEET = [
+  // RTAF 2569 — อากาศยานที่ใช้ Jet A-1 (183 ลำ, 16 แบบ) อ้างอิงข้อมูลที่ให้มา
+  // === กลุ่มที่ 1: เครื่องบินขับไล่และโจมตี (~97 ลำ) ===
+  { name:'F-16A/B/AM/BM Fighting Falcon', short:'F-16A/B',   fr:3028, cat:'combat',    hrs:{A:145,B:175,C:205} },
+  { name:'JAS-39C/D Gripen',              short:'JAS-39',     fr:2700, cat:'combat',    hrs:{A:140,B:165,C:190} },
+  { name:'F-5TH/F Super Tigris',          short:'F-5TH',      fr:1800, cat:'combat',    hrs:{A:165,B:200,C:235} },
+  { name:'T-50TH Golden Eagle',           short:'T-50TH',     fr:2100, cat:'trainer',   hrs:{A:200,B:250,C:300} },
+  { name:'Alpha Jet A',                   short:'Alpha Jet',  fr:1100, cat:'trainer',   hrs:{A:270,B:330,C:390} },
+  { name:'AT-6TH Wolverine',              short:'AT-6TH',     fr:260,  cat:'attack',    hrs:{A:250,B:300,C:350} },
+  // === กลุ่มที่ 2: ลำเลียงและสนับสนุน (~75 ลำ) ===
+  { name:'C-130H/H-30 Hercules',          short:'C-130H',     fr:5380, cat:'transport', hrs:{A:380,B:480,C:580} },
+  { name:'Saab 340 AEW&C / ELINT',        short:'Saab 340',   fr:1250, cat:'special',   hrs:{A:200,B:280,C:350} },
+  { name:'ATR 72-500/600',                short:'ATR 72',     fr:850,  cat:'transport', hrs:{A:250,B:320,C:400} },
+  { name:'Basler BT-67',                  short:'BT-67',      fr:380,  cat:'transport', hrs:{A:280,B:360,C:440} },
+  { name:'AU-23A Peacemaker',             short:'AU-23A',     fr:95,   cat:'special',   hrs:{A:300,B:370,C:440} },
+  { name:'DA42 MPP (ISR)',                short:'DA42 MPP',   fr:40,   cat:'recon',     hrs:{A:400,B:500,C:600} },
+  // === กลุ่มที่ 3: เฮลิคอปเตอร์ (~35 ลำ) ===
+  { name:'EC725/H225M Caracal',           short:'EC725',      fr:620,  cat:'heli',      hrs:{A:190,B:240,C:290} },
+  { name:'Bell 412EP',                    short:'Bell 412',   fr:350,  cat:'heli',      hrs:{A:150,B:200,C:250} },
+  { name:'Sikorsky S-92A',               short:'S-92A',      fr:580,  cat:'heli',      hrs:{A:120,B:160,C:200} },
+  { name:'Sikorsky S-70i',               short:'S-70i',      fr:490,  cat:'heli',      hrs:{A:120,B:160,C:200} },
+];
+const CO2_EF   = 2.53;    // kg CO2/L
+const JET_LHV  = 34.7;    // MJ/L
+const H2_LHV   = 120.0;   // MJ/kg
+const SOL_CAPEX= 28000;   // THB/kWp
+const EL_CAPEX = 55000;   // THB/kW
+const EL_EFF   = 0.68;
+const OPEX_R   = 0.025;
+const LIFE     = 20;
+const H2_LHV_KWH = 33.33;
+
+let charts = [null,null,null,null];
+let lastResult = {};
+
+// ═══════════════════════════════════════════
+// CORE CALCULATION
+// ═══════════════════════════════════════════
+function calcFuel(sc, counts, price, hrsMultiplier) {
+  let total = 0;
+  FLEET.forEach((ac, i) => {
+    const hrs = ac.hrs[sc] * hrsMultiplier;
+    total += counts[i] * ac.fr * hrs;
+  });
+  return total; // litres/yr
+}
+
+function calcH2(fuel_L, fc_eff) {
+  const energy = fuel_L * JET_LHV;
+  return energy / H2_LHV / fc_eff;
+}
+
+function calcLCOH(h2_kg_yr, sol_cf, disc_rate, fc_eff) {
+  const kwh_per_kg = H2_LHV_KWH / EL_EFF;
+  const annual_kwh = h2_kg_yr * kwh_per_kg;
+  const solar_kw   = annual_kwh / (8760 * sol_cf);
+  const electro_kw = annual_kwh / (365 * 16);
+  const capex = solar_kw * SOL_CAPEX + electro_kw * EL_CAPEX;
+  const r = disc_rate, n = LIFE;
+  const crf = (r * Math.pow(1+r,n)) / (Math.pow(1+r,n) - 1);
+  const annual_cost = capex * crf + capex * OPEX_R;
+  return {
+    lcoh: annual_cost / h2_kg_yr,
+    solar_kw,
+    capex,
+    annual_cost,
+  };
+}
+
+function getInputs() {
+  const counts = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(i => +document.getElementById('n'+i).value);
+  const price  = +document.getElementById('sl-price').value;
+  const hrs_m  = +document.getElementById('sl-hrs').value / 175; // multiplier vs base
+  const sol_cf = +document.getElementById('sl-cf').value / 100;
+  const dr     = +document.getElementById('sl-dr').value / 100;
+  const fc_eff = +document.getElementById('sl-fc').value / 100;
+  return { counts, price, hrs_m, sol_cf, dr, fc_eff };
+}
+
+function calculate() {
+  const { counts, price, hrs_m, sol_cf, dr, fc_eff } = getInputs();
+
+  // Fuel per scenario
+  const fA = calcFuel('A', counts, price, hrs_m);
+  const fB = calcFuel('B', counts, price, hrs_m);
+  const fC = calcFuel('C', counts, price, hrs_m);
+
+  const co2A = fA * CO2_EF / 1e6;
+  const co2B = fB * CO2_EF / 1e6;
+  const co2C = fC * CO2_EF / 1e6;
+
+  const costA = fA * price / 1e9;
+  const costB = fB * price / 1e9;
+  const costC = fC * price / 1e9;
+
+  // H2 sub-scenarios (Scenario B) — RTAF 2569
+  // Sub-1: DA42 MPP เท่านั้น
+  // Sub-2: ลำเลียง+สนับสนุน+เฮลิคอปเตอร์ ทั้งหมด (ยกเว้น C-130+AT-6)
+  // Sub-3: ทุก Non-Combat รวม C-130H + AT-6TH
+  const sub1Idx  = [11];
+  const sub2Idx  = [7,8,9,10,11,12,13,14,15];
+  const sub3Idx  = [5,6,7,8,9,10,11,12,13,14,15];
+  const fuelForIdx = (sc, idxArr) => {
+    return idxArr.reduce((s,i) => s + counts[i] * FLEET[i].fr * FLEET[i].hrs[sc] * hrs_m, 0);
+  };
+
+  const f_s1 = fuelForIdx('B', sub1Idx);
+  const f_s2 = fuelForIdx('B', sub2Idx);
+  const f_s3 = fuelForIdx('B', sub3Idx);
+
+  const h2_s1 = calcH2(f_s1, fc_eff);
+  const h2_s2 = calcH2(f_s2, fc_eff);
+  const h2_s3 = calcH2(f_s3, fc_eff);
+
+  const l1 = calcLCOH(h2_s1, sol_cf, dr, fc_eff);
+  const l2 = calcLCOH(h2_s2, sol_cf, dr, fc_eff);
+  const l3 = calcLCOH(h2_s3, sol_cf, dr, fc_eff);
+
+  const co2sv1 = f_s1 * CO2_EF / 1e6;
+  const co2sv2 = f_s2 * CO2_EF / 1e6;
+  const co2sv3 = f_s3 * CO2_EF / 1e6;
+
+  // 20-yr cost
+  const yr20 = (base, esc, n) => {
+    let s=0; for(let i=0;i<n;i++) s+=base*Math.pow(1+esc,i); return s;
+  };
+  const jet20B = yr20(costB*1e9, 0.03, 20) / 1e9;
+
+  lastResult = { fA, fB, fC, co2A, co2B, co2C, costA, costB, costC,
+    h2_s1, h2_s2, h2_s3, l1, l2, l3, co2sv1, co2sv2, co2sv3, jet20B,
+    sol_cf, dr, fc_eff, price };
+
+  updateKPIs(fB, costB, co2B, l1.lcoh, co2sv3);
+  updateResultCards(h2_s1,h2_s2,h2_s3,l1,l2,l3,co2sv1,co2sv2,co2sv3);
+  updateCharts(fA,fB,fC,co2A,co2B,co2C,costA,costB,costC,co2B,co2sv3);
+  updateCO2Bars(co2A,co2B,co2C,co2sv1,co2sv2,co2sv3);
+  updateSensitivity(h2_s2, sol_cf, dr, fc_eff, l2.lcoh);
+
+  showToast('✅ คำนวณเสร็จแล้ว');
+}
+
+// ═══════════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════════
+function fmt(n, d=1) { return n.toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+function updateKPIs(fB, costB, co2B, lcoh, co2sv3) {
+  document.getElementById('kpi-fuel').textContent  = fmt(fB/1e6);
+  document.getElementById('kpi-cost').textContent  = fmt(costB);
+  document.getElementById('kpi-co2').textContent   = fmt(co2B);
+  document.getElementById('kpi-lcoh').textContent  = fmt(lcoh);
+  document.getElementById('kpi-saved').textContent = fmt(co2sv3);
+  document.getElementById('kpi-co2-d').textContent = `≈ รถยนต์ ${fmt(co2B*1e6/4600,0)} คัน`;
+}
+
+function updateResultCards(h1,h2,h3,l1,l2,l3,c1,c2,c3) {
+  const set = (pre, h, l, co) => {
+    document.getElementById(pre+'-h2').textContent   = fmt(h,0)+' kg/ปี';
+    document.getElementById(pre+'-sol').textContent  = fmt(l.solar_kw/1000)+' MWp';
+    document.getElementById(pre+'-capex').textContent= fmt(l.capex/1e6,0)+' M THB';
+    document.getElementById(pre+'-lcoh').textContent = fmt(l.lcoh)+' THB/kg';
+    document.getElementById(pre+'-co2').textContent  = fmt(co)+' kt/ปี';
+  };
+  set('r1',h1,l1,c1); set('r2',h2,l2,c2); set('r3',h3,l3,c3);
+}
+
+// ═══════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════
+const COLORS = {
+  gold:'rgba(176,120,0,.90)', cyan:'rgba(0,119,182,.90)',
+  green:'rgba(26,127,68,.90)', red:'rgba(192,57,43,.90)', purple:'rgba(109,40,192,.90)',
+  blue:'rgba(21,84,192,.90)', orange:'rgba(184,79,0,.90)'
+};
+
+function initCharts() {
+  const opts = (title, yLabel) => ({
+    responsive:true, maintainAspectRatio:false,
+    plugins: {
+      legend:{ labels:{ color:'#3b5070', font:{family:'Sarabun',size:11}, boxWidth:14 } },
+      title:{ display:false }
+    },
+    scales:{
+      x:{ grid:{ color:'rgba(21,84,192,.07)' }, ticks:{ color:'#3b5070', font:{size:10} },
+          border:{ color:'rgba(21,84,192,.15)' } },
+      y:{ grid:{ color:'rgba(21,84,192,.07)' }, ticks:{ color:'#3b5070', font:{size:10} },
+          border:{ color:'rgba(21,84,192,.15)' },
+          title:{ display:true, text:yLabel, color:'#3b5070', font:{size:10} } }
+    }
+  });
+
+  // Chart 0: Fuel bar
+  charts[0] = new Chart(document.getElementById('chart0').getContext('2d'), {
+    type:'bar',
+    data:{ labels:['Scenario A','Scenario B','Scenario C'],
+      datasets:[{ label:'ล้านลิตร/ปี', data:[70.5,87.3,104.0],
+        backgroundColor:[COLORS.green, COLORS.gold, COLORS.red],
+        borderRadius:6 }] },
+    options: opts('','ล้านลิตร/ปี')
+  });
+
+  // Chart 1: CO2 bar
+  charts[1] = new Chart(document.getElementById('chart1').getContext('2d'), {
+    type:'bar',
+    data:{ labels:['Scenario A','Scenario B','Scenario C'],
+      datasets:[{ label:'kt CO₂/ปี', data:[178.4,220.8,263.2],
+        backgroundColor:[COLORS.green, COLORS.purple, COLORS.red],
+        borderRadius:6 }] },
+    options: opts('','kt CO₂/ปี')
+  });
+
+  // Chart 2: 20-yr line
+  const yrs = Array.from({length:21},(_,i)=>2026+i);
+  charts[2] = new Chart(document.getElementById('chart2').getContext('2d'), {
+    type:'line',
+    data:{ labels:yrs,
+      datasets:[
+        { label:'Jet-A1 Sc.B', data:genJet20(2.138,0.03), borderColor:COLORS.red, tension:.4, fill:false, pointRadius:0 },
+        { label:'Jet-A1 Sc.A', data:genJet20(1.727,0.03), borderColor:COLORS.green, tension:.4, fill:false, pointRadius:0, borderDash:[5,3] },
+        { label:'Jet-A1 Sc.C', data:genJet20(2.548,0.03), borderColor:COLORS.gold, tension:.4, fill:false, pointRadius:0, borderDash:[5,3] },
+        { label:'H₂ Sub-2', data:genH2cost20(4.078/20), borderColor:COLORS.cyan, tension:.4, fill:false, pointRadius:0, borderWidth:2.5 },
+      ]
+    },
+    options: opts('','พันล้านบาท (สะสม)')
+  });
+
+  // Chart 3: CO2 pathway line
+  const yrs40 = Array.from({length:40},(_,i)=>2026+i);
+  charts[3] = new Chart(document.getElementById('chart3').getContext('2d'), {
+    type:'line',
+    data:{ labels:yrs40,
+      datasets:[
+        { label:'BAU (+2%/ปี)', data:genBAU(220.8,0.02,40), borderColor:COLORS.red, tension:.4, fill:false, pointRadius:0 },
+        { label:'H₂ Sub-3 (จาก 2030)', data:genH2path(220.8,78.22,2030,40), borderColor:COLORS.green, tension:.4, fill:false, pointRadius:0, borderWidth:2.5 },
+        { label:'Net Zero 2065', data:genNZ(220.8,40), borderColor:COLORS.cyan, tension:.4, fill:false, pointRadius:0, borderDash:[8,4] },
+      ]
+    },
+    options: opts('','kt CO₂/ปี')
+  });
+}
+
+function genJet20(base, esc) { let s=0,r=[]; for(let i=0;i<=20;i++){s+=base*Math.pow(1+esc,i);r.push(+s.toFixed(2));} return r; }
+function genH2cost20(perYr)  { let s=0,r=[]; for(let i=0;i<=20;i++){s+=perYr;r.push(+s.toFixed(2));} return r; }
+function genBAU(base, esc, n){ return Array.from({length:n},(_,i)=>+(base*Math.pow(1+esc,i)).toFixed(1)); }
+function genH2path(base, save, yr, n) {
+  return Array.from({length:n},(_,i)=>{
+    const y=2026+i, bau=base*Math.pow(1.02,i);
+    return y<yr ? +bau.toFixed(1) : +Math.max(0,bau-save).toFixed(1);
+  });
+}
+function genNZ(base, n) {
+  const totalYrs = 2065-2026;
+  return Array.from({length:n},(_,i)=>+Math.max(0,base*(1-i/totalYrs)).toFixed(1));
+}
+
+function updateCharts(fA,fB,fC,coA,coB,coC,ctA,ctB,ctC,baseCO2,savedCO2) {
+  if(!charts[0]) return;
+  // Chart 0 fuel
+  charts[0].data.datasets[0].data = [fA/1e6,fB/1e6,fC/1e6].map(v=>+v.toFixed(2));
+  charts[0].update();
+  // Chart 1 co2
+  charts[1].data.datasets[0].data = [coA,coB,coC].map(v=>+v.toFixed(1));
+  charts[1].update();
+  // Chart 2 cost
+  charts[2].data.datasets[0].data = genJet20(ctB,0.03);
+  charts[2].data.datasets[1].data = genJet20(ctA,0.03);
+  charts[2].data.datasets[2].data = genJet20(ctC,0.03);
+  charts[2].update();
+  // Chart 3 co2 path
+  charts[3].data.datasets[0].data = genBAU(baseCO2,0.02,40);
+  charts[3].data.datasets[1].data = genH2path(baseCO2,savedCO2,2030,40);
+  charts[3].data.datasets[2].data = genNZ(baseCO2,40);
+  charts[3].update();
+}
+
+function showTab(idx, btn) {
+  for(let i=0;i<4;i++){
+    document.getElementById('chart'+i).style.display = i===idx?'block':'none';
+  }
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+}
+
+// ═══════════════════════════════════════════
+// CO2 BARS
+// ═══════════════════════════════════════════
+function updateCO2Bars(cA,cB,cC,s1,s2,s3) {
+  const max = cC;
+  const bars = [
+    { label:'Scenario A (Conservative)', val:cA, color:'#1a7f44' },
+    { label:'Scenario B (Base Case)', val:cB, color:'#6d28c0' },
+    { label:'Scenario C (High Ops)', val:cC, color:'#c0392b' },
+    { label:'Sub-3: ลด CO₂ ได้', val:s3, color:'#0077b6', suffix:' ลด' },
+    { label:'Sub-2: ลด CO₂ ได้', val:s2, color:'#b07800', suffix:' ลด' },
+    { label:'Sub-1: ลด CO₂ ได้', val:s1, color:'#b84f00', suffix:' ลด' },
+  ];
+  const container = document.getElementById('co2bars');
+  container.innerHTML = bars.map(b => `
+    <div class="co2-row">
+      <span class="co2-label">${b.label}</span>
+      <div class="co2-bar-wrap">
+        <div class="co2-bar-fill" style="width:${(b.val/max*100).toFixed(1)}%;background:${b.color}20;border:1px solid ${b.color}40;">
+          <span class="co2-bar-text" style="color:${b.color}">${fmt(b.val)} kt</span>
+        </div>
+      </div>
+      <span class="co2-val" style="color:${b.color}">${fmt(b.val)}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// SENSITIVITY
+// ═══════════════════════════════════════════
+function updateSensitivity(h2, baseCF, baseDR, baseFC, baseLCOH) {
+  const params = [
+    { name:'Solar CapEx (±20%)',   lo:SOL_CAPEX*0.8, hi:SOL_CAPEX*1.2, key:'capex_solar' },
+    { name:'Discount Rate (5–9%)', lo:0.05,          hi:0.09,          key:'disc_rate' },
+    { name:'Solar CF (16–21%)',    lo:0.16,           hi:0.21,          key:'sol_cf' },
+    { name:'Electrolyzer Eff.',    lo:0.60,           hi:0.72,          key:'el_eff' },
+    { name:'OPEX Rate (1.5–3.5%)',lo:0.015,           hi:0.035,         key:'opex' },
+  ];
+
+  const calcVar = (p) => {
+    const kwh = H2_LHV_KWH / EL_EFF;
+    const ann = h2 * kwh;
+    const skw = ann / (8760 * (p.key==='sol_cf' ? p.lo : baseCF));
+    const ekw = ann / (365*16);
+    const cap = skw * (p.key==='capex_solar'? p.lo : SOL_CAPEX) + ekw * EL_CAPEX;
+    const r   = p.key==='disc_rate' ? p.lo : baseDR;
+    const crf = (r*Math.pow(1+r,LIFE))/(Math.pow(1+r,LIFE)-1);
+    const opr = p.key==='opex' ? p.lo : OPEX_R;
+    const lo  = (cap*crf + cap*opr) / h2;
+
+    const skw2= ann / (8760 * (p.key==='sol_cf' ? p.hi : baseCF));
+    const cap2= skw2*(p.key==='capex_solar'?p.hi:SOL_CAPEX)+ekw*EL_CAPEX;
+    const r2  = p.key==='disc_rate'?p.hi:baseDR;
+    const crf2= (r2*Math.pow(1+r2,LIFE))/(Math.pow(1+r2,LIFE)-1);
+    const opr2= p.key==='opex'?p.hi:OPEX_R;
+    const hi  = (cap2*crf2+cap2*opr2)/h2;
+    return { lo:Math.min(lo,hi), hi:Math.max(lo,hi) };
+  };
+
+  const tbody = document.getElementById('sens-body');
+  tbody.innerHTML = params.map(p => {
+    const { lo, hi } = calcVar(p);
+    const range = hi - lo;
+    const barW  = Math.min(100, range/baseLCOH*300);
+    return `<tr>
+      <td style="color:var(--text);font-weight:600">${p.name}</td>
+      <td style="color:var(--green)">${fmt(lo)}</td>
+      <td style="color:var(--blue);font-weight:800">${fmt(baseLCOH)}</td>
+      <td style="color:var(--red)">${fmt(hi)}</td>
+      <td>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;height:8px;width:120px;display:inline-block;vertical-align:middle;position:relative;">
+          <div style="position:absolute;left:${(lo/baseLCOH/2*120).toFixed(0)}px;width:${barW.toFixed(0)}px;height:100%;background:linear-gradient(90deg,var(--green),var(--red));border-radius:4px;opacity:.75;"></div>
+        </div>
+        <span style="font-size:10px;color:var(--text3);margin-left:6px;">±${fmt(range/2,0)}</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// SLIDER + SLIDER UPDATE
+// ═══════════════════════════════════════════
+function updateSlider(el, valId) {
+  const v = +el.value;
+  const min = +el.min, max = +el.max;
+  const pct = ((v-min)/(max-min)*100).toFixed(1)+'%';
+  el.style.setProperty('--pct', pct);
+  const suffix = el.id==='sl-price' ? ' THB'
+               : el.id==='sl-hrs'   ? ' hr'
+               : el.id==='sl-cf'    ? '%'
+               : el.id==='sl-dr'    ? '%'
+               : '%';
+  document.getElementById(valId).textContent = v + suffix;
+}
+
+// init sliders
+document.querySelectorAll('input[type=range]').forEach(sl => updateSlider(sl, sl.id.replace('sl-','vl-')));
+
+// ═══════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════
+function exportCSV() {
+  const r = lastResult;
+  if(!r.fB) { showToast('⚠ กรุณาคำนวณก่อน'); return; }
+  const rows = [
+    ['ตัวชี้วัด','Scenario A','Scenario B','Scenario C','หน่วย'],
+    ['เชื้อเพลิง Jet-A1',(r.fA/1e6).toFixed(2),(r.fB/1e6).toFixed(2),(r.fC/1e6).toFixed(2),'ล้านลิตร/ปี'],
+    ['ค่าใช้จ่าย',r.costA.toFixed(2),r.costB.toFixed(2),r.costC.toFixed(2),'พันล้านบาท/ปี'],
+    ['CO₂',r.co2A.toFixed(1),r.co2B.toFixed(1),r.co2C.toFixed(1),'kt CO₂/ปี'],
+    ['','','','',''],
+    ['Sub-scenario','H₂ (kg/ปี)','Solar (MWp)','CAPEX (M THB)','LCOH (THB/kg)'],
+    ['Sub-1 ISR (DA42 MPP)',r.h2_s1.toFixed(0),(r.l1.solar_kw/1000).toFixed(1),(r.l1.capex/1e6).toFixed(0),r.l1.lcoh.toFixed(1)],
+    ['Sub-2 ISR+SAR+Heli',r.h2_s2.toFixed(0),(r.l2.solar_kw/1000).toFixed(1),(r.l2.capex/1e6).toFixed(0),r.l2.lcoh.toFixed(1)],
+    ['Sub-3 Non-Combat (Sub2+C130+T50)',r.h2_s3.toFixed(0),(r.l3.solar_kw/1000).toFixed(1),(r.l3.capex/1e6).toFixed(0),r.l3.lcoh.toFixed(1)],
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'RTAF_H2_Analysis_Results.csv';
+  a.click();
+  showToast('⬇ Export CSV เสร็จแล้ว');
+}
+
+// ═══════════════════════════════════════════
+// CLOCK + TOAST
+// ═══════════════════════════════════════════
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+}
+setInterval(tick,1000); tick();
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity='1'; t.style.transform='translateY(0)';
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(10px)'; }, 2500);
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  calculate();
+  // auto-recalc on aircraft count change
+  document.querySelectorAll('.ac-table input').forEach(el =>
+    el.addEventListener('change', calculate)
+  );
+});
+</script>
+</body>
+</html>
